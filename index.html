@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TÚ TRINH NGUYỄN - Quản Lý Tài Chính</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        /* --- HỆ MÀU & BIẾN MẶC ĐỊNH KIỂU iOS --- */
+        :root {
+            --ios-bg: #F2F2F7;
+            --ios-card: #FFFFFF;
+            --ios-blue: #007AFF;
+            --ios-green: #34C759;
+            --ios-red: #FF3B30;
+            --ios-gray: #8E8E93;
+            --ios-light-gray: #E5E5EA;
+            --ios-text: #1C1C1E;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+            --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
+        }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--ios-bg); color: var(--ios-text); margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+        .app-container { max-width: 480px; margin: 0 auto; background: var(--ios-bg); min-height: 100vh; position: relative; padding-bottom: 40px; }
+        
+        .header { background: rgba(242, 242, 247, 0.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: var(--ios-text); padding: 20px 20px 10px 20px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; position: sticky; top: 0; z-index: 100; text-align: center; }
+
+        #login-screen { padding: 80px 20px; text-align: center; }
+        #login-screen h1 { color: var(--ios-blue); font-size: 32px; font-weight: 800; margin-bottom: 10px; }
+        #login-msg { color: var(--ios-gray); margin-bottom: 30px; font-size: 16px; }
+        #main-app { display: none; }
+        
+        /* TABS */
+        .tab-menu { display: flex; background: var(--ios-light-gray); border-radius: 14px; margin: 10px 20px 25px 20px; padding: 4px; }
+        .tab-btn { flex: 1; padding: 10px; text-align: center; color: var(--ios-text); cursor: pointer; background: transparent; border: none; font-size: 14px; font-weight: 600; outline: none; transition: 0.3s; border-radius: 10px; }
+        .tab-btn.active { background: var(--ios-card); box-shadow: 0 3px 8px rgba(0,0,0,0.12); }
+        .tab-content { display: none; padding: 0 20px; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* INPUTS & FORMS */
+        .form-group { margin-bottom: 16px; text-align: left; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--ios-gray); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; padding-left: 5px;}
+        input[type="text"], input[type="date"], input[type="password"], select { width: 100%; padding: 14px 16px; border: none; border-radius: 14px; box-sizing: border-box; font-size: 16px; background: var(--ios-card); box-shadow: var(--shadow-sm); color: var(--ios-text); outline: none; transition: 0.2s; }
+        input:focus, select:focus { box-shadow: 0 0 0 2px var(--ios-blue); }
+
+        /* BUTTONS */
+        button.btn-save { width: 100%; padding: 16px; background: var(--ios-blue); color: white; border: none; border-radius: 16px; font-size: 17px; font-weight: 600; cursor: pointer; margin-top: 10px; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); transition: transform 0.1s; }
+        button.btn-save:active { transform: scale(0.97); }
+
+        details { background: var(--ios-card); padding: 16px; border-radius: 16px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+        summary { font-weight: 600; cursor: pointer; color: var(--ios-blue); outline: none; font-size: 16px; list-style: none; }
+        summary::-webkit-details-marker { display: none; }
+        
+        .result-box { background: var(--ios-card); padding: 20px; border-radius: 20px; margin-top: 25px; box-shadow: var(--shadow-md); }
+        .result-box p { margin: 8px 0; display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: #333;}
+        .result-box p span:last-child { font-weight: 500; } 
+        .highlight { font-size: 17px; font-weight: 700 !important; color: var(--ios-text); border-top: 1px solid var(--ios-light-gray); padding-top: 15px; margin-top: 15px; }
+        .highlight span:last-child { color: var(--ios-blue); font-size: 20px;}
+        .ot-highlight { font-size: 15px; font-weight: 600; color: var(--ios-blue); padding-top: 10px; margin-top: 10px; border-top: 1px dashed var(--ios-light-gray); }
+
+        .chi-phi { color: var(--ios-red) !important; }
+        .thu-nhap { color: var(--ios-green) !important; }
+
+        /* LỊCH SỬ */
+        .section-title { margin-top: 35px; margin-bottom: 15px; font-size: 20px; font-weight: 700; color: var(--ios-text); padding-left: 5px;}
+        .history-list { list-style-type: none; padding: 0; margin-top: 15px; }
+        .history-list li { background: var(--ios-card); padding: 16px; margin-bottom: 12px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; box-shadow: var(--shadow-sm); }
+        .ngay-hien-thi { font-weight: 700; font-size: 14px; color: var(--ios-gray); display: inline-block; margin-top: 6px; }
+
+        .btn-dien-nhanh { background: var(--ios-light-gray); color: var(--ios-blue); border: none; padding: 6px 12px; border-radius: 10px; font-size: 13px; cursor: pointer; font-weight: 600; transition: 0.2s;}
+        .btn-action-small { background: var(--ios-blue); color: white; border: none; padding: 10px; border-radius: 12px; font-size: 13px; cursor: pointer; font-weight: 600; }
+        .btn-delete-cat { background: var(--ios-light-gray); color: var(--ios-red); border: none; padding: 10px; border-radius: 12px; font-size: 13px; cursor: pointer; font-weight: 600; }
+        .btn-delete-small { background: #FFE5E5; color: var(--ios-red); border: none; padding: 6px 12px; border-radius: 10px; font-size: 13px; cursor: pointer; font-weight: 600; margin-left: 8px;}
+
+        /* Tìm kiếm & Phân trang */
+        .search-box { display: flex; gap: 10px; margin-top: 10px; }
+        .search-box input { flex: 1; border-radius: 12px; }
+        .search-box button { background: var(--ios-light-gray); color: var(--ios-text); font-weight: 600; border: none; padding: 10px 16px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+        
+        .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 25px; flex-wrap: wrap;}
+        .page-btn { padding: 8px 14px; border: none; background: var(--ios-card); color: var(--ios-text); border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 15px; box-shadow: var(--shadow-sm);}
+        .page-btn.active { background: var(--ios-blue); color: white; }
+
+        .khu-vuc-thu { background: #F4FBF5; padding: 20px; border-radius: 20px; margin-bottom: 20px; border: 1px solid rgba(52, 199, 89, 0.2); }
+        .khu-vuc-chi { background: #FFF4F4; padding: 20px; border-radius: 20px; border: 1px solid rgba(255, 59, 48, 0.2); }
+
+        /* MODAL */
+        #custom-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+        #custom-modal { background: rgba(255, 255, 255, 0.85); width: 85%; max-width: 320px; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2); animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        #custom-modal-title { padding: 20px 20px 5px 20px; font-size: 18px; font-weight: 700; text-align: center; color: var(--ios-text); }
+        #custom-modal-body { padding: 10px 20px 20px 20px; text-align: center; font-size: 14px; color: #333; line-height: 1.4; }
+        #custom-modal-input-container { margin-top: 15px; }
+        #custom-modal-input-container input { text-align: center; background: white; border: 1px solid var(--ios-light-gray); }
+        #custom-modal-buttons { display: flex; border-top: 1px solid rgba(0,0,0,0.1); }
+        #custom-modal-buttons button { flex: 1; padding: 16px; border: none; background: transparent; font-size: 17px; cursor: pointer; outline: none; }
+        #custom-modal-btn-cancel { color: var(--ios-blue); border-right: 1px solid rgba(0,0,0,0.1); font-weight: 400;}
+        #custom-modal-btn-ok { color: var(--ios-blue); font-weight: 600;}
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="login-screen">
+        <h1>TÚ TRINH NGUYỄN</h1>
+        <p id="login-msg">Đăng nhập tài khoản Đám Mây ☁️</p>
+        
+        <div class="form-group">
+            <div style="position: relative;">
+                <input type="password" id="password-input" placeholder="Nhập Mật khẩu (Tài khoản)..." style="padding-right: 45px;">
+                <span id="toggle-password" onclick="togglePassword()" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 18px; color: var(--ios-gray); user-select: none;">👁️</span>
+            </div>
+            <p style="font-size: 12px; color: var(--ios-gray); margin-top: 5px;">*Mật khẩu này là ID định danh tài khoản của riêng bạn.</p>
+            
+            <label id="label-remember" style="display: flex; align-items: center; margin-top: 15px; text-transform: none; font-size: 15px; color: var(--ios-text); cursor: pointer;">
+                <input type="checkbox" id="remember-pass" style="width: 22px; height: 22px; margin: 0 10px 0 0; padding: 0; box-shadow: none; accent-color: var(--ios-blue);"> 
+                Ghi nhớ mật khẩu
+            </label>
+        </div>
+
+        <div class="form-group" id="group-khoiphuc" style="display: none; background: #fff3cd; padding: 15px; border-radius: 16px; border: none;">
+            <label style="font-size: 13px; color: #856404; margin-bottom: 5px;">⚠️ TẠO MÃ KHÔI PHỤC (Bắt buộc):</label>
+            <input type="text" id="recovery-input" placeholder="Ví dụ: ngaysinh, bietdanh..." style="background: white;">
+            <p style="font-size: 12px; color: #856404; margin-top: 5px; margin-bottom: 0;">*Dùng để lấy lại tài khoản nếu lỡ quên Mật khẩu ở trên.</p>
+        </div>
+
+        <button id="btn-main-action" class="btn-save" onclick="xuLyHanhDong()">Đăng Nhập</button>
+        
+        <p id="toggle-mode-text" style="color: var(--ios-blue); font-size: 15px; margin-top: 25px; cursor: pointer; font-weight: 600; text-align: center;" onclick="toggleLoginMode()">Chưa có tài khoản? Đăng ký ngay</p>
+
+        <button id="btn-quen-mk" style="background: transparent; color: var(--ios-gray); border: none; margin-top: 10px; cursor: pointer; font-size: 14px; width: 100%; font-weight: 500;" onclick="xuLyQuenMatKhau()">Quên mật khẩu?</button>
+    </div>
+
+    <div id="main-app">
+        <div class="header">TÚ TRINH NGUYỄN</div>
+        
+        <div class="tab-menu">
+            <button class="tab-btn active" onclick="chuyenTab('tab-luong', this)">Lương</button>
+            <button class="tab-btn" onclick="chuyenTab('tab-hui', this)">Hụi</button>
+            <button class="tab-btn" onclick="chuyenTab('tab-thuchi', this)">Thu-Chi</button>
+        </div>
+
+        <div id="tab-luong" class="tab-content active">
+            <details>
+                <summary>Cài đặt Lương Cơ Bản</summary>
+                <div class="form-group" style="margin-top:15px;">
+                    <label>Lương cơ bản (VNĐ)</label>
+                    <input type="text" inputmode="numeric" id="luongCoBan" value="5.660.000" oninput="dinhDangNhapLieu(this); tinhToanTrucTiep()" style="border: 1px solid var(--ios-light-gray);">
+                </div>
+            </details>
+
+            <div class="form-group"><label>Chọn Ngày</label><input type="date" id="ngayOT"></div>
+            <div class="form-group">
+                <label>Số giờ tăng ca hôm nay</label>
+                <select id="soGioOT" onchange="tinhToanTrucTiep()">
+                    <option value="0">0 giờ (Không tăng ca)</option>
+                    <option value="0.5">0.5 giờ</option>
+                    <option value="1">1.0 giờ</option><option value="1.5">1.5 giờ</option>
+                    <option value="2">2.0 giờ</option><option value="2.5">2.5 giờ</option>
+                    <option value="3">3.0 giờ</option><option value="3.5">3.5 giờ</option>
+                    <option value="4">4.0 giờ</option>
+                </select>
+            </div>
+            <button class="btn-save" onclick="luuNgayOT()">Lưu Tăng Ca Ngày Này</button>
+
+            <div class="result-box">
+                <p><span>Lương cơ bản</span> <span id="hienLCB">0</span></p>
+                <p><span>Trừ BHXH (8%)</span> <span id="hienBHXH">0</span></p>
+                <p><span>Trừ BHYT (1.5%)</span> <span id="hienBHYT">0</span></p>
+                <p><span>Trừ BHTN (1%)</span> <span id="hienBHTN">0</span></p>
+                <p><span>Trừ Công đoàn</span> <span>-25.500 ₫</span></p>
+                <p><span>Phụ cấp (Xăng, Trọ, CC)</span> <span>+700.000 ₫</span></p>
+                <p class="ot-highlight"><span>Tổng tiền Tăng Ca</span> <span id="hienTongTienOT">0 ₫</span></p>
+                <p class="highlight"><span>TỔNG THỰC LÃNH</span> <span id="hienThucLanh">0 ₫</span></p>
+            </div>
+
+            <h3 class="section-title">Lịch Sử Tăng Ca</h3>
+            <div class="search-box">
+                <input type="date" id="timKiemNgayOT" onchange="trangHienTaiOT=1; hienThiDanhSachOT()">
+                <button onclick="document.getElementById('timKiemNgayOT').value=''; trangHienTaiOT=1; hienThiDanhSachOT()">Xóa Lọc</button>
+            </div>
+            <ul class="history-list" id="danhSachOT"></ul>
+            <div class="pagination" id="phanTrangOT"></div>
+        </div>
+
+        <div id="tab-hui" class="tab-content">
+            <div id="nhacNhoHui" style="background:#FFF4F4; color:var(--ios-red); padding:15px; border-radius:16px; margin-bottom:20px; display:none; font-weight: 600; text-align: center;">
+                ⚠️ Sắp đến ngày đóng hụi (trong 5 ngày tới)!
+            </div>
+
+            <div id="formNhapHui">
+                <div class="form-group"><label>Tên chưng hụi</label><input type="text" id="tenChungHui" placeholder="Ví dụ: Hụi dây 2 triệu"></div>
+                <div class="form-group"><label>Chủ hụi (Người quản lý)</label><input type="text" id="chuHui" placeholder="Ví dụ: Dì Ba, Chị Tư..."></div>
+                <div class="form-group"><label>Ngày đóng</label><input type="date" id="ngayDongHui"></div>
+                <div class="form-group"><label>Số tiền đóng (VNĐ)</label><input type="text" inputmode="numeric" id="tienDongHui" placeholder="Ví dụ: 2.000.000" oninput="dinhDangNhapLieu(this)"></div>
+                <button class="btn-save" onclick="luuTienHui()">Lưu Thông Tin Hụi</button>
+            </div>
+
+            <div class="result-box"><p class="highlight" style="border:none; padding:0; margin:0;"><span>TỔNG ĐÃ ĐÓNG:</span> <span id="tongTienHuiDaDong">0 ₫</span></p></div>
+
+            <h3 class="section-title">Tổng Kết Từng Chưng</h3>
+            <div id="khungTongKetTungHui"></div>
+
+            <h3 class="section-title">Lịch Sử Chi Tiết</h3>
+            <div class="search-box"><input type="text" id="timKiemTenHui" placeholder="Tìm tên chưng/chủ hụi..." oninput="trangHienTaiHui=1; hienThiDanhSachHui()"></div>
+            <div class="search-box" style="margin-top: 10px;">
+                <input type="date" id="timKiemNgayHui" onchange="trangHienTaiHui=1; hienThiDanhSachHui()">
+                <button onclick="document.getElementById('timKiemTenHui').value=''; document.getElementById('timKiemNgayHui').value=''; trangHienTaiHui=1; hienThiDanhSachHui()">Xóa Lọc</button>
+            </div>
+            <ul class="history-list" id="danhSachHui"></ul>
+            <div class="pagination" id="phanTrangHui"></div>
+        </div>
+
+        <div id="tab-thuchi" class="tab-content">
+            <div class="khu-vuc-thu">
+                <h3 style="color: var(--ios-green); margin-top: 0; font-size: 18px;">💰 KHOẢN THU</h3>
+                <div class="form-group">
+                    <label>Tên khoản thu</label>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="selectThu" style="flex: 1;"></select>
+                        <button class="btn-action-small" onclick="themDanhMuc('thu')">+ Thêm</button>
+                        <button class="btn-delete-cat" onclick="xoaDanhMuc('thu')">Xóa</button>
+                    </div>
+                </div>
+                <div class="form-group"><label>Số tiền thu (VNĐ)</label><input type="text" inputmode="numeric" id="tienThu" placeholder="Ví dụ: 10.000.000" oninput="dinhDangNhapLieu(this)"></div>
+                <div class="form-group"><label>Ngày thu</label><input type="date" id="ngayThu"></div>
+                <button class="btn-save" style="background:var(--ios-green);" onclick="luuGiaoDich('thu')">Lưu Khoản Thu</button>
+            </div>
+
+            <div class="khu-vuc-chi">
+                <h3 style="color: var(--ios-red); margin-top: 0; font-size: 18px;">💸 KHOẢN CHI</h3>
+                <div class="form-group">
+                    <label>Tên khoản chi</label>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="selectChi" style="flex: 1;"></select>
+                        <button class="btn-action-small" onclick="themDanhMuc('chi')" style="background:var(--ios-red);">+ Thêm</button>
+                        <button class="btn-delete-cat" onclick="xoaDanhMuc('chi')">Xóa</button>
+                    </div>
+                </div>
+                <div class="form-group"><label>Số tiền chi (VNĐ)</label><input type="text" inputmode="numeric" id="tienChi" placeholder="Ví dụ: 500.000" oninput="dinhDangNhapLieu(this)"></div>
+                <div class="form-group"><label>Ngày chi</label><input type="date" id="ngayChi"></div>
+                <button class="btn-save" style="background:var(--ios-red);" onclick="luuGiaoDich('chi')">Lưu Khoản Chi</button>
+            </div>
+
+            <div class="result-box">
+                <p><span class="thu-nhap">Tổng Thu</span> <span id="hienTongThu" class="thu-nhap">0 ₫</span></p>
+                <p><span class="chi-phi">Tổng Chi</span> <span id="hienTongChi" class="chi-phi">0 ₫</span></p>
+                <p class="highlight"><span>SỐ DƯ</span> <span id="hienSoDu">0 ₫</span></p>
+            </div>
+
+            <h3 class="section-title">Lịch Sử Thu - Chi</h3>
+            <div class="search-box"><input type="text" id="timKiemThuChi" placeholder="Tìm tên giao dịch..." oninput="trangHienTaiThuChi=1; hienThiDanhSachThuChi()"></div>
+            <div class="search-box" style="margin-top: 10px;">
+                <input type="date" id="timKiemNgayThuChi" onchange="trangHienTaiThuChi=1; hienThiDanhSachThuChi()">
+                <button onclick="document.getElementById('timKiemThuChi').value=''; document.getElementById('timKiemNgayThuChi').value=''; trangHienTaiThuChi=1; hienThiDanhSachThuChi()">Xóa Lọc</button>
+            </div>
+            <ul class="history-list" id="danhSachThuChi"></ul>
+            <div class="pagination" id="phanTrangThuChi"></div>
+        </div>
+    </div>
+    
+    <div id="custom-modal-overlay">
+        <div id="custom-modal">
+            <div id="custom-modal-title">Chào Tú Trinh 😍</div>
+            <div id="custom-modal-body">
+                <div id="custom-modal-message"></div>
+                <div id="custom-modal-input-container"><input type="text" id="custom-modal-input" placeholder="Nhập tại đây..."></div>
+            </div>
+            <div id="custom-modal-buttons">
+                <button id="custom-modal-btn-cancel">Hủy</button>
+                <button id="custom-modal-btn-ok">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // DÁN ĐOẠN MÃ FIREBASE CỦA BẠN VÀO ĐÂY NHÉ:
+    // ==========================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyAdBaEhyLNvFwK13694yKrwVcVXktXF0cw",
+  authDomain: "tutrinhapp-ece0e.firebaseapp.com",
+  databaseURL: "https://tutrinhapp-ece0e-default-rtdb.firebaseio.com",
+  projectId: "tutrinhapp-ece0e",
+  storageBucket: "tutrinhapp-ece0e.firebasestorage.app",
+  messagingSenderId: "383894640245",
+  appId: "1:383894640245:web:590cc3db42ec2992fbca3c"
+};
+.ht
+    // Khởi tạo kết nối mây
+    if(firebaseConfig.apiKey !== "CHUA_CO") {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const db = typeof firebase !== 'undefined' ? firebase.database() : null;
+    let myKey = "";
+
+    // --- BIẾN TOÀN CỤC & DỮ LIỆU ---
+    const SO_DONG_MOI_TRANG = 5; 
+    let trangHienTaiOT = 1, trangHienTaiHui = 1, trangHienTaiThuChi = 1;
+    let isRegisterMode = false; // Chế độ Đăng ký/Đăng nhập
+
+    let lichSuOT = [];
+    let lichSuHui = [];
+    let lichSuThuChi = [];
+    let danhMucThu = ["Lương"];
+    let danhMucChi = ["Tiền trọ", "Tiền chợ", "Mua mỹ phẩm", "Phục mượn", "Tiền xăng", "Mua đồ online", "Mua linh tinh"];
+
+    // Hàm bắn dữ liệu lên mây
+    function dongBoLenMay() {
+        if(!db || !myKey) return;
+        db.ref('DuLieu_TuTrinh/' + myKey).set({
+            lichSuOT: lichSuOT,
+            lichSuHui: lichSuHui,
+            lichSuThuChi: lichSuThuChi,
+            danhMucThu: danhMucThu,
+            danhMucChi: danhMucChi
+        });
+    }
+
+    // --- HỆ THỐNG MODAL & HIỂN THỊ MẬT KHẨU ---
+    function togglePassword() {
+        let input = document.getElementById("password-input");
+        let icon = document.getElementById("toggle-password");
+        if (input.type === "password") {
+            input.type = "text";
+            icon.innerText = "🙈";
+        } else {
+            input.type = "password";
+            icon.innerText = "👁️";
+        }
+    }
+
+    function hopThoaiTuTrinh(type, message) {
+        return new Promise((resolve) => {
+            const overlay = document.getElementById('custom-modal-overlay');
+            const msgEl = document.getElementById('custom-modal-message');
+            const inputContainer = document.getElementById('custom-modal-input-container');
+            const inputEl = document.getElementById('custom-modal-input');
+            const btnOk = document.getElementById('custom-modal-btn-ok');
+            const btnCancel = document.getElementById('custom-modal-btn-cancel');
+
+            msgEl.innerHTML = message; inputEl.value = '';
+            if (type === 'alert') { inputContainer.style.display = 'none'; btnCancel.style.display = 'none'; } 
+            else if (type === 'confirm') { inputContainer.style.display = 'none'; btnCancel.style.display = 'block'; } 
+            else if (type === 'prompt') { inputContainer.style.display = 'block'; btnCancel.style.display = 'block'; setTimeout(() => inputEl.focus(), 100); }
+
+            overlay.style.display = 'flex';
+            const dongHopThoai = () => { overlay.style.display = 'none'; btnOk.onclick = null; btnCancel.onclick = null; };
+            btnOk.onclick = () => { dongHopThoai(); resolve(type === 'prompt' ? inputEl.value : true); };
+            btnCancel.onclick = () => { dongHopThoai(); resolve(type === 'prompt' ? null : false); };
+        });
+    }
+
+    const tuTrinhAlert = (msg) => hopThoaiTuTrinh('alert', msg);
+    const tuTrinhConfirm = (msg) => hopThoaiTuTrinh('confirm', msg);
+    const tuTrinhPrompt = (msg) => hopThoaiTuTrinh('prompt', msg);
+
+    // --- CÔNG CỤ ---
+    function dinhDangNgayVN(ngayGoc) { if (!ngayGoc) return ""; let p = ngayGoc.split('-'); if (p.length === 3) return p[2] + '-' + p[1] + '-' + p[0]; return ngayGoc; }
+    function dinhDangNhapLieu(input) { let v = input.value.replace(/\./g, '').replace(/\D/g, ''); input.value = v !== "" ? v.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : ""; }
+    function laySoTuInput(id) { return Number(document.getElementById(id).value.replace(/\./g, '')) || 0; }
+    function formatVND(tien) { return tien.toLocaleString('vi-VN') + " ₫"; }
+
+    // --- ĐĂNG NHẬP, ĐĂNG KÝ & TẢI DỮ LIỆU TỪ MÂY ---
+    window.onload = () => {
+        let today = new Date().toISOString().split('T')[0];
+        ['ngayOT', 'ngayDongHui', 'ngayThu', 'ngayChi'].forEach(id => document.getElementById(id).value = today);
+        
+        if(firebaseConfig.apiKey === "CHUA_CO") {
+            document.getElementById('login-msg').innerText = "VUI LÒNG ĐIỀN CHÌA KHÓA FIREBASE VÀO CODE (DÒNG 324) ĐỂ KẾT NỐI!";
+            document.getElementById('login-msg').style.color = "red";
+        }
+        
+        kiemTraDangNhapBanDau();
+    };
+
+    function kiemTraDangNhapBanDau() {
+        // Luôn ẩn mục tạo mã khôi phục lúc đầu (Vì mặc định là màn hình Đăng Nhập)
+        document.getElementById('group-khoiphuc').style.display = 'none';
+
+        // Điền sẵn mật khẩu nếu có chọn ghi nhớ
+        let savedPass = localStorage.getItem('tutrinh_saved_pass');
+        if (savedPass) {
+            document.getElementById('password-input').value = savedPass;
+            document.getElementById('remember-pass').checked = true;
+        }
+    }
+
+    // NÚT CHUYỂN CHẾ ĐỘ ĐĂNG KÝ / ĐĂNG NHẬP
+    function toggleLoginMode() {
+        isRegisterMode = !isRegisterMode;
+        if (isRegisterMode) {
+            document.getElementById('login-msg').innerText = "Tạo tài khoản Đám Mây mới 📝";
+            document.getElementById('btn-main-action').innerText = "Tạo Tài Khoản";
+            document.getElementById('btn-main-action').style.background = "var(--ios-green)";
+            document.getElementById('toggle-mode-text').innerText = "Đã có tài khoản? Đăng nhập ngay";
+            document.getElementById('group-khoiphuc').style.display = "block";
+            document.getElementById('label-remember').style.display = "none";
+            document.getElementById('btn-quen-mk').style.display = "none";
+        } else {
+            document.getElementById('login-msg').innerText = "Đăng nhập tài khoản Đám Mây ☁️";
+            document.getElementById('btn-main-action').innerText = "Đăng Nhập";
+            document.getElementById('btn-main-action').style.background = "var(--ios-blue)";
+            document.getElementById('toggle-mode-text').innerText = "Chưa có tài khoản? Đăng ký mới";
+            document.getElementById('group-khoiphuc').style.display = "none";
+            document.getElementById('label-remember').style.display = "flex";
+            document.getElementById('btn-quen-mk').style.display = "block";
+        }
+    }
+
+    // XỬ LÝ HÀNH ĐỘNG KHI BẤM NÚT CHÍNH (ĐĂNG NHẬP HOẶC TẠO TÀI KHOẢN)
+    async function xuLyHanhDong() {
+        if(!db) { await tuTrinhAlert("Bạn chưa dán mã kết nối Firebase (Dòng 324). Hãy dán mã vào để ứng dụng chạy nhé!"); return; }
+        
+        let pass = document.getElementById('password-input').value.trim();
+        if (!pass) { await tuTrinhAlert("Bạn chưa nhập Mật khẩu (Tài khoản)!"); return; }
+
+        document.getElementById('login-msg').innerText = "Đang xử lý trên mây ☁️...";
+        document.getElementById('login-msg').style.color = "var(--ios-blue)";
+
+        db.ref('DuLieu_TuTrinh/' + pass).once('value').then(async snapshot => {
+            let data = snapshot.val();
+            
+            if (isRegisterMode) {
+                // ------ CHẾ ĐỘ TẠO TÀI KHOẢN ------
+                if (data) {
+                    document.getElementById('login-msg').innerText = "Tạo tài khoản Đám Mây mới 📝";
+                    await tuTrinhAlert("Mật khẩu này đã có người sử dụng. Vui lòng chọn Mật khẩu (Tài khoản) khác!");
+                    return;
+                }
+
+                let maKhoiPhuc = document.getElementById('recovery-input').value.trim();
+                if (!maKhoiPhuc) {
+                    document.getElementById('login-msg').innerText = "Tạo tài khoản Đám Mây mới 📝";
+                    await tuTrinhAlert("Vui lòng nhập Mã Khôi Phục để bảo vệ tài khoản!");
+                    return;
+                }
+
+                // Cài đặt dữ liệu trống cho tài khoản mới
+                lichSuOT = []; lichSuHui = []; lichSuThuChi = [];
+                danhMucThu = ["Lương"];
+                danhMucChi = ["Tiền trọ", "Tiền chợ", "Mua mỹ phẩm", "Phục mượn", "Tiền xăng", "Mua đồ online", "Mua linh tinh"];
+                
+                myKey = pass;
+                dongBoLenMay(); // Đẩy tài khoản mới lên mây
+                
+                localStorage.setItem('tutrinh_nguyen_recovery', maKhoiPhuc);
+                localStorage.setItem('tutrinh_nguyen_pass', pass);
+                
+                await tuTrinhAlert("Tạo tài khoản thành công! Chào mừng bạn.");
+                moApp();
+
+            } else {
+                // ------ CHẾ ĐỘ ĐĂNG NHẬP ------
+                if (!data) {
+                    document.getElementById('login-msg').innerText = "Đăng nhập tài khoản Đám Mây ☁️";
+                    await tuTrinhAlert("Mật khẩu không đúng hoặc Tài khoản chưa tồn tại. Vui lòng thử lại hoặc Bấm Đăng Ký Mới!");
+                    return;
+                }
+
+                // Lấy dữ liệu về
+                lichSuOT = data.lichSuOT || [];
+                lichSuHui = data.lichSuHui || [];
+                lichSuThuChi = data.lichSuThuChi || [];
+                danhMucThu = data.danhMucThu || ["Lương"];
+                danhMucChi = data.danhMucChi || ["Tiền trọ", "Tiền chợ", "Mua mỹ phẩm", "Phục mượn", "Tiền xăng", "Mua đồ online", "Mua linh tinh"];
+                
+                myKey = pass;
+                localStorage.setItem('tutrinh_nguyen_pass', pass);
+                
+                // Xử lý nút Ghi nhớ mật khẩu
+                if (document.getElementById('remember-pass').checked) {
+                    localStorage.setItem('tutrinh_saved_pass', pass);
+                } else {
+                    localStorage.removeItem('tutrinh_saved_pass');
+                }
+                
+                moApp();
+            }
+
+        }).catch(err => {
+            tuTrinhAlert("Lỗi mạng: " + err.message);
+            document.getElementById('login-msg').innerText = "Lỗi kết nối. Thử lại!";
+        });
+    }
+
+    async function xuLyQuenMatKhau() {
+        let maKhoiPhucDaLuu = localStorage.getItem('tutrinh_nguyen_recovery');
+        if (!maKhoiPhucDaLuu) { 
+            await tuTrinhAlert("Rất tiếc, thiết bị này chưa từng được đăng ký Mã khôi phục, nên không thể lấy lại mật khẩu từ thiết bị này."); 
+            return; 
+        }
+        
+        let nhapMa = await tuTrinhPrompt("BẢO MẬT: Vui lòng nhập 'Mã khôi phục' bạn đã tạo ban đầu:");
+        if (nhapMa === null) return; 
+        
+        if (nhapMa === maKhoiPhucDaLuu) {
+            let matKhauCu = localStorage.getItem('tutrinh_nguyen_pass');
+            await tuTrinhAlert(`Mã khôi phục chính xác!<br><br>Mật khẩu (Khóa Đám Mây) của bạn là: <b>${matKhauCu}</b>`);
+        } else {
+            await tuTrinhAlert("Mã khôi phục không đúng!");
+        }
+    }
+
+    function moApp() {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        taiDuLieuLuong();
+        taiDuLieuHui();
+        capNhatGiaoDienDanhMuc();
+        hienThiDanhSachThuChi();
+    }
+
+    function chuyenTab(tabId, btnElement) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btnElement.classList.add('active');
+    }
+
+    // --- TAB LƯƠNG ---
+    function tinhToanTrucTiep() {
+        let luongCoBan = laySoTuInput('luongCoBan');
+        let bh = (luongCoBan * 0.105) + 25500; 
+        let tongOT = lichSuOT.reduce((t, i) => t + i.gio, 0) * (luongCoBan / 24 / 8 * 1.5);
+        document.getElementById('hienLCB').innerText = formatVND(luongCoBan);
+        document.getElementById('hienBHXH').innerText = "-" + formatVND(luongCoBan*0.08);
+        document.getElementById('hienBHYT').innerText = "-" + formatVND(luongCoBan*0.015);
+        document.getElementById('hienBHTN').innerText = "-" + formatVND(luongCoBan*0.01);
+        document.getElementById('hienTongTienOT').innerText = "+" + formatVND(tongOT);
+        document.getElementById('hienThucLanh').innerText = formatVND(luongCoBan - bh + tongOT + 700000);
+    }
+
+    async function luuNgayOT() {
+        let ngay = document.getElementById('ngayOT').value;
+        let gio = Number(document.getElementById('soGioOT').value);
+        if (gio <= 0) { await tuTrinhAlert("Chọn số giờ lớn hơn 0"); return; }
+        lichSuOT.push({ ngay, gio });
+        dongBoLenMay(); 
+        document.getElementById('soGioOT').value = "0"; trangHienTaiOT = 1;
+        taiDuLieuLuong(); await tuTrinhAlert("Đã lưu trên mây ☁️!");
+    }
+
+    function taiDuLieuLuong() { tinhToanTrucTiep(); hienThiDanhSachOT(); }
+
+    function hienThiDanhSachOT() {
+        let ul = document.getElementById('danhSachOT'); ul.innerHTML = "";
+        let kNgay = document.getElementById('timKiemNgayOT').value;
+        let loc = lichSuOT.filter(i => !kNgay || i.ngay === kNgay).sort((a,b) => new Date(b.ngay) - new Date(a.ngay));
+        let pages = Math.ceil(loc.length / SO_DONG_MOI_TRANG) || 1;
+        if (trangHienTaiOT > pages) trangHienTaiOT = pages;
+
+        loc.slice((trangHienTaiOT - 1)*SO_DONG_MOI_TRANG, trangHienTaiOT*SO_DONG_MOI_TRANG).forEach(i => {
+            let idx = lichSuOT.indexOf(i);
+            let li = document.createElement('li');
+            li.innerHTML = `<span class="ngay-hien-thi">${dinhDangNgayVN(i.ngay)}</span> <span>⏱️ ${i.gio} giờ <button onclick="xoaOT(${idx})" class="btn-delete-small">Xóa</button></span>`;
+            ul.appendChild(li);
+        });
+        taoNutPhanTrang('phanTrangOT', pages, trangHienTaiOT, (p) => { trangHienTaiOT = p; hienThiDanhSachOT(); });
+    }
+
+    async function xoaOT(idx) { if(await tuTrinhConfirm("Chắc chắn xóa?")) { lichSuOT.splice(idx, 1); dongBoLenMay(); taiDuLieuLuong(); } }
+
+    // --- TAB HỤI ---
+    function dienNhanhThongTin(btn) {
+        document.getElementById('tenChungHui').value = btn.getAttribute('data-ten');
+        document.getElementById('chuHui').value = btn.getAttribute('data-chuhui');
+        document.getElementById('tienDongHui').focus();
+    }
+
+    async function luuTienHui() {
+        let ten = document.getElementById('tenChungHui').value.trim(), chuHui = document.getElementById('chuHui').value.trim();
+        let ngay = document.getElementById('ngayDongHui').value, tien = laySoTuInput('tienDongHui');
+        if (!ten || !ngay || tien <= 0) return await tuTrinhAlert("Nhập đủ thông tin!");
+        lichSuHui.push({ ten, chuHui, ngay, tien });
+        dongBoLenMay(); document.getElementById('tienDongHui').value = ""; trangHienTaiHui = 1;
+        taiDuLieuHui(); await tuTrinhAlert("Đã lưu trên mây ☁️!");
+    }
+
+    function taiDuLieuHui() {
+        let tong = 0, nhom = {}, nhacNho = false;
+        let today = new Date();
+        today.setHours(0,0,0,0);
+
+        lichSuHui.forEach(i => {
+            tong += i.tien;
+            let key = i.ten + "|" + i.chuHui;
+            if(!nhom[key]) nhom[key] = { ten: i.ten, chuHui: i.chuHui, tong: 0, thang: 0, ngayBD: i.ngay };
+            nhom[key].tong += i.tien; nhom[key].thang += 1;
+            if(new Date(i.ngay) < new Date(nhom[key].ngayBD)) nhom[key].ngayBD = i.ngay;
+
+            let ngayDongCuaThang = new Date(i.ngay).getDate();
+            let ngayDongTiepTheo = new Date(today.getFullYear(), today.getMonth(), ngayDongCuaThang);
+            if (ngayDongTiepTheo < today) ngayDongTiepTheo.setMonth(ngayDongTiepTheo.getMonth() + 1);
+            let cachNgay = (ngayDongTiepTheo - today) / (1000 * 60 * 60 * 24);
+            if(cachNgay >= 0 && cachNgay <= 5) nhacNho = true;
+        });
+
+        document.getElementById('tongTienHuiDaDong').innerText = formatVND(tong);
+        document.getElementById('nhacNhoHui').style.display = nhacNho ? 'block' : 'none';
+
+        let k = document.getElementById('khungTongKetTungHui'); k.innerHTML = "";
+        if (Object.keys(nhom).length === 0) {
+            k.innerHTML = "<p style='color:#8E8E93; text-align:center; margin-top:20px;'>Chưa có dữ liệu</p>";
+        } else {
+            for(let key in nhom) {
+                let div = document.createElement('div'); div.className = 'result-box'; div.style.marginTop = '15px';
+                div.innerHTML = `
+                    <div style="border-bottom:1px solid var(--ios-light-gray); padding-bottom:10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:var(--ios-blue); font-weight:700;">${nhom[key].ten} <span style="color:var(--ios-gray); font-size:13px; font-weight:normal;">(👤 ${nhom[key].chuHui})</span></span>
+                        <button class="btn-dien-nhanh" data-ten="${nhom[key].ten}" data-chuhui="${nhom[key].chuHui}" onclick="dienNhanhThongTin(this)">Điền</button>
+                    </div>
+                    <p><span>Ngày bắt đầu</span> <span class="ngay-hien-thi">${dinhDangNgayVN(nhom[key].ngayBD)}</span></p>
+                    <p><span>Đã đóng</span> <span><b>${nhom[key].thang} tháng</b></span></p>
+                    <p class="highlight" style="border:none; padding-top:5px; margin-top:5px;"><span>Tổng chưng này</span> <span>${formatVND(nhom[key].tong)}</span></p>`;
+                k.appendChild(div);
+            }
+        }
+        hienThiDanhSachHui();
+    }
+
+    function hienThiDanhSachHui() {
+        let ul = document.getElementById('danhSachHui'); ul.innerHTML = "";
+        let kTen = document.getElementById('timKiemTenHui').value.toLowerCase(), kNgay = document.getElementById('timKiemNgayHui').value;
+        let loc = lichSuHui.filter(i => (!kTen || i.ten.toLowerCase().includes(kTen) || i.chuHui.toLowerCase().includes(kTen)) && (!kNgay || i.ngay === kNgay)).sort((a,b)=>new Date(b.ngay)-new Date(a.ngay));
+        let pages = Math.ceil(loc.length / SO_DONG_MOI_TRANG) || 1;
+        if(trangHienTaiHui > pages) trangHienTaiHui = pages;
+
+        if(loc.length === 0) {
+            ul.innerHTML = "<li style='justify-content:center; color:#8E8E93;'>Không tìm thấy dữ liệu</li>";
+        } else {
+            loc.slice((trangHienTaiHui-1)*SO_DONG_MOI_TRANG, trangHienTaiHui*SO_DONG_MOI_TRANG).forEach(i => {
+                let li = document.createElement('li');
+                let hienThiChuHui = i.chuHui ? `<br><small style="color:var(--ios-gray);">👤 ${i.chuHui}</small>` : '';
+                li.innerHTML = `<span><strong style="color:var(--ios-text);">${i.ten}</strong>${hienThiChuHui}<br><span class="ngay-hien-thi">${dinhDangNgayVN(i.ngay)}</span></span> <span style="text-align:right;"><b>${formatVND(i.tien)}</b> <button onclick="xoaHui(${lichSuHui.indexOf(i)})" class="btn-delete-small">Xóa</button></span>`;
+                ul.appendChild(li);
+            });
+        }
+        taoNutPhanTrang('phanTrangHui', pages, trangHienTaiHui, (p) => { trangHienTaiHui = p; hienThiDanhSachHui(); });
+    }
+    async function xoaHui(idx) { if(await tuTrinhConfirm("Chắc chắn xóa?")) { lichSuHui.splice(idx, 1); dongBoLenMay(); taiDuLieuHui(); } }
+
+    // --- TAB THU CHI ---
+    function capNhatGiaoDienDanhMuc() {
+        document.getElementById('selectThu').innerHTML = danhMucThu.map(d => `<option value="${d}">${d}</option>`).join('');
+        document.getElementById('selectChi').innerHTML = danhMucChi.map(d => `<option value="${d}">${d}</option>`).join('');
+    }
+
+    async function themDanhMuc(loai) {
+        let ten = await tuTrinhPrompt(`Nhập tên khoản ${loai === 'thu' ? 'THU' : 'CHI'} mới:`);
+        if(ten) {
+            ten = ten.trim();
+            if(loai === 'thu') { if(!danhMucThu.includes(ten)) danhMucThu.push(ten); document.getElementById('selectThu').value = ten; }
+            else { if(!danhMucChi.includes(ten)) danhMucChi.push(ten); document.getElementById('selectChi').value = ten; }
+            dongBoLenMay(); capNhatGiaoDienDanhMuc(); await tuTrinhAlert("Đã thêm thành công!");
+        }
+    }
+
+    async function xoaDanhMuc(loai) {
+        let sel = document.getElementById(loai === 'thu' ? 'selectThu' : 'selectChi').value;
+        if(!sel) return;
+        if(await tuTrinhConfirm(`Xóa khỏi danh sách chọn: "${sel}"?`)) {
+            if(loai === 'thu') danhMucThu = danhMucThu.filter(d => d !== sel);
+            else danhMucChi = danhMucChi.filter(d => d !== sel);
+            dongBoLenMay(); capNhatGiaoDienDanhMuc(); await tuTrinhAlert("Đã xóa!");
+        }
+    }
+
+    async function luuGiaoDich(loai) {
+        let ten = document.getElementById(loai === 'thu' ? 'selectThu' : 'selectChi').value;
+        let tien = laySoTuInput(loai === 'thu' ? 'tienThu' : 'tienChi');
+        let ngay = document.getElementById(loai === 'thu' ? 'ngayThu' : 'ngayChi').value;
+        if (!ten || tien <= 0 || !ngay) return await tuTrinhAlert("Nhập đủ thông tin!");
+        lichSuThuChi.push({ loai, ten, tien, ngay });
+        dongBoLenMay(); document.getElementById(loai === 'thu' ? 'tienThu' : 'tienChi').value = ""; trangHienTaiThuChi = 1;
+        hienThiDanhSachThuChi(); await tuTrinhAlert("Đã lưu trên mây ☁️!");
+    }
+
+    function hienThiDanhSachThuChi() {
+        let ul = document.getElementById('danhSachThuChi'); ul.innerHTML = "";
+        let tThu = 0, tChi = 0;
+        let kTen = document.getElementById('timKiemThuChi').value.toLowerCase(), kNgay = document.getElementById('timKiemNgayThuChi').value;
+        
+        let loc = lichSuThuChi.filter(i => {
+            let trTen = !kTen || i.ten.toLowerCase().includes(kTen);
+            let trNgay = !kNgay || i.ngay === kNgay;
+            return trTen && trNgay;
+        });
+
+        loc.forEach(i => { if(i.loai === 'thu') tThu += i.tien; else tChi += i.tien; });
+        document.getElementById('hienTongThu').innerText = formatVND(tThu);
+        document.getElementById('hienTongChi').innerText = formatVND(tChi);
+        let soDu = tThu - tChi;
+        document.getElementById('hienSoDu').innerText = formatVND(soDu);
+        document.getElementById('hienSoDu').style.color = soDu < 0 ? "var(--ios-red)" : "var(--ios-blue)";
+
+        loc.sort((a,b)=>new Date(b.ngay)-new Date(a.ngay));
+        let pages = Math.ceil(loc.length / SO_DONG_MOI_TRANG) || 1;
+        if(trangHienTaiThuChi > pages) trangHienTaiThuChi = pages;
+
+        if(loc.length === 0) {
+            ul.innerHTML = "<li style='justify-content:center; color:#8E8E93;'>Không tìm thấy giao dịch nào</li>";
+        } else {
+            loc.slice((trangHienTaiThuChi-1)*SO_DONG_MOI_TRANG, trangHienTaiThuChi*SO_DONG_MOI_TRANG).forEach(i => {
+                let li = document.createElement('li');
+                let isThu = i.loai === 'thu';
+                let color = isThu ? "thu-nhap" : "chi-phi";
+                li.innerHTML = `<span><strong class="${color}">${i.ten}</strong><br><span class="ngay-hien-thi">${dinhDangNgayVN(i.ngay)}</span></span> <span style="text-align:right;" class="${color}"><b>${isThu?'+':'-'} ${formatVND(i.tien)}</b> <button onclick="xoaThuChi(${lichSuThuChi.indexOf(i)})" class="btn-delete-small" style="background:#FFE5E5;">Xóa</button></span>`;
+                ul.appendChild(li);
+            });
+        }
+        taoNutPhanTrang('phanTrangThuChi', pages, trangHienTaiThuChi, (p) => { trangHienTaiThuChi = p; hienThiDanhSachThuChi(); });
+    }
+    async function xoaThuChi(idx) { if(await tuTrinhConfirm("Chắc chắn xóa?")) { lichSuThuChi.splice(idx, 1); dongBoLenMay(); hienThiDanhSachThuChi(); } }
+
+    function taoNutPhanTrang(id, tong, cur, cb) {
+        let c = document.getElementById(id); c.innerHTML = "";
+        if(tong <= 1) return;
+        for(let i=1; i<=tong; i++) {
+            let b = document.createElement('button'); b.className = "page-btn" + (i===cur?" active":"");
+            b.innerText = i; b.onclick = () => cb(i); c.appendChild(b);
+        }
+    }
+
+</script>
+</body>
+</html>
